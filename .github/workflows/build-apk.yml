@@ -30,14 +30,14 @@ jobs:
         run: chmod +x gradlew
         working-directory: UniGrabApp
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --stacktrace
         working-directory: UniGrabApp
 
       - name: Rename APK for Release
         run: |
           mkdir -p release-output
-          cp UniGrabApp/app/build/outputs/apk/debug/*.apk release-output/UniGrab.apk
+          cp UniGrabApp/app/build/outputs/apk/release/*.apk release-output/UniGrab.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
