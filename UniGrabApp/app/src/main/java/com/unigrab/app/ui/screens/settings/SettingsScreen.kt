@@ -347,12 +347,12 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.Default.Language,
                             contentDescription = "Network",
-                            tint = PrimaryCyan
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Network & Authentication",
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge
                         )
@@ -387,12 +387,12 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Presets",
-                            tint = PrimaryCyan
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Default Presets",
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge
                         )
@@ -402,7 +402,7 @@ fun SettingsScreen(
                     // Audio Presets
                     Text(
                         text = "Default Audio Format",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -415,7 +415,7 @@ fun SettingsScreen(
 
                     Text(
                         text = "Default Audio Quality",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -429,7 +429,7 @@ fun SettingsScreen(
                     // Video Presets
                     Text(
                         text = "Default Video Format",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -442,7 +442,7 @@ fun SettingsScreen(
 
                     Text(
                         text = "Default Video Quality Preset",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -486,12 +486,12 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.Default.Terminal,
                             contentDescription = "Engine",
-                            tint = PrimaryCyan
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Download Engine",
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge
                         )
