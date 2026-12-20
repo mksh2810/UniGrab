@@ -182,6 +182,7 @@ class DownloadService : Service() {
         cookies: String?
     ) {
         val job = serviceScope.launch {
+            var taskWorkDir: File? = null
             try {
                 val initialTask = repository.getTaskById(taskId) ?: DownloadTask(
                     id = taskId,
@@ -226,8 +227,8 @@ class DownloadService : Service() {
                 val downloadDir = File(baseDir, subFolder)
                 if (!downloadDir.exists()) downloadDir.mkdirs()
 
-                val taskWorkDir = File(downloadDir, ".tmp_$taskId")
-                if (!taskWorkDir.exists()) taskWorkDir.mkdirs()
+                taskWorkDir = File(downloadDir, ".tmp_$taskId")
+                if (!taskWorkDir!!.exists()) taskWorkDir!!.mkdirs()
 
                 val host = try { java.net.URL(url).host?.lowercase()?.removePrefix("www.") } catch (e: Exception) { null }
                 val directHosts = setOf(
@@ -239,7 +240,7 @@ class DownloadService : Service() {
                 )
                 val isDirectHost = host != null && directHosts.any { host.contains(it) }
 
-                val template = "${taskWorkDir.absolutePath}/%(title)s.%(ext)s"
+                val template = "${taskWorkDir!!.absolutePath}/%(title)s.%(ext)s"
 
                 fun buildRequest(targetUrl: String, targetProxy: String?, includeThumbnail: Boolean): YoutubeDLRequest {
                     val req = YoutubeDLRequest(targetUrl)
@@ -431,7 +432,7 @@ class DownloadService : Service() {
                     }
                 }
 
-                val files = taskWorkDir.listFiles()
+                val files = taskWorkDir?.listFiles()
                 if (downloadedFile == null) {
                     if (files != null) {
                         val recentFiles = files.filter { 
@@ -555,7 +556,7 @@ class DownloadService : Service() {
                         sourceFile.copyTo(targetFile, overwrite = true)
                         sourceFile.delete()
                     }
-                    taskWorkDir.listFiles()?.forEach { extra ->
+                    taskWorkDir?.listFiles()?.forEach { extra ->
                         val ext = extra.extension.lowercase()
                         if (ext in setOf("srt", "vtt", "ass", "lrc")) {
                             val subDest = File(downloadDir, extra.name)
@@ -564,7 +565,7 @@ class DownloadService : Service() {
                             }
                         }
                     }
-                    taskWorkDir.deleteRecursively()
+                    taskWorkDir?.deleteRecursively()
 
                     val filePath = targetFile.absolutePath
                     val fileSize = targetFile.length()
@@ -601,7 +602,7 @@ class DownloadService : Service() {
                 }
                 activeTasks.remove(taskId)
             } finally {
-                taskWorkDir.deleteRecursively()
+                taskWorkDir?.deleteRecursively()
                 activeJobs.remove(taskId)
                 updateNotification()
                 processQueue()
