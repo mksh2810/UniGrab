@@ -15,6 +15,9 @@
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
 
-# Suppress warnings for optional compression formats in Apache Commons Compress
+# Suppress warnings for optional desktop Java/XML classes referenced by Jackson & Commons Compress
+-dontwarn java.beans.**
+-dontwarn org.w3c.dom.bootstrap.**
+-dontwarn com.fasterxml.jackson.databind.ext.**
 -dontwarn org.tukaani.xz.**
 -dontwarn org.apache.commons.compress.**
