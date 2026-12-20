@@ -442,12 +442,6 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Version: 1.0.0 (Release Build)",
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.labelMedium
-                    )
                 }
             }
         }

@@ -62,6 +62,21 @@ class ActivityViewModel(
         downloadManager.stopAll(context)
     }
 
+    fun stopSelected(context: Context, taskIds: Set<String>) {
+        taskIds.forEach { id ->
+            downloadManager.cancelDownload(context, id)
+        }
+    }
+
+    fun deleteSelected(selectedTasks: List<DownloadTask>) {
+        viewModelScope.launch {
+            selectedTasks.forEach { task ->
+                repository.deleteTask(task)
+                repository.deleteLogsForTask(task.id)
+            }
+        }
+    }
+
     fun deleteTask(task: DownloadTask) {
         viewModelScope.launch {
             repository.deleteTask(task)

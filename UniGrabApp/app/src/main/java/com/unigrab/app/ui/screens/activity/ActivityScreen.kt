@@ -21,9 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Pause
+import com.unigrab.app.data.local.entity.DownloadStatus
 import com.unigrab.app.ui.components.GradientButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -63,6 +67,15 @@ fun ActivityScreen(
     val context = LocalContext.current
     val tasks by viewModel.tasks.collectAsState()
     var logsTaskId by remember { mutableStateOf<String?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    val ongoingCount = tasks.count {
+        it.status == DownloadStatus.DOWNLOADING ||
+            it.status == DownloadStatus.EXTRACTING ||
+            it.status == DownloadStatus.MERGING
+    }
+    val pendingCount = tasks.count { it.status == DownloadStatus.PENDING }
 
     AuraBackground(modifier = modifier) {
         Column(
@@ -72,50 +85,101 @@ fun ActivityScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = "Activity",
-                style = MaterialTheme.typography.displayLarge,
-                color = TextPrimary,
-                fontWeight = FontWeight.Black
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Activity",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = "Ongoing: $ongoingCount  •  Pending: $pendingCount",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
 
-            Text(
-                text = "Track active downloads and history",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-            )
+                TextButton(
+                    onClick = {
+                        selectionMode = !selectionMode
+                        if (!selectionMode) selectedIds = emptySet()
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (selectionMode) Icons.Default.Close else Icons.Default.CheckBox,
+                        contentDescription = if (selectionMode) "Cancel Select" else "Select",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (selectionMode) "Done" else "Select")
+                }
+            }
 
-            // Top Control Row for bulk actions
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Top Control Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                GradientButton(
-                    onClick = { viewModel.pauseAll(context) },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Pause,
-                        contentDescription = "Pause All",
-                        tint = Color.Black
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pause All")
-                }
-                GradientButton(
-                    onClick = { viewModel.stopAll(context) },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Cancel,
-                        contentDescription = "Stop All",
-                        tint = Color.Black
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Stop All")
+                if (selectionMode) {
+                    GradientButton(
+                        onClick = {
+                            viewModel.stopSelected(context, selectedIds)
+                            selectedIds = emptySet()
+                            selectionMode = false
+                        },
+                        enabled = selectedIds.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Cancel,
+                            contentDescription = "Stop Selected",
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Stop (${selectedIds.size})")
+                    }
+                    GradientButton(
+                        onClick = {
+                            val toDelete = tasks.filter { it.id in selectedIds }
+                            viewModel.deleteSelected(toDelete)
+                            selectedIds = emptySet()
+                            selectionMode = false
+                        },
+                        enabled = selectedIds.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete Selected",
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Delete (${selectedIds.size})")
+                    }
+                } else {
+                    GradientButton(
+                        onClick = { viewModel.stopAll(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Cancel,
+                            contentDescription = "Stop All",
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Stop All")
+                    }
                 }
             }
 
@@ -163,7 +227,16 @@ fun ActivityScreen(
                             onPauseClick = { viewModel.pauseTask(context, task.id) },
                             onResumeClick = { viewModel.resumeTask(context, task) },
                             onDeleteClick = { viewModel.deleteTask(task) },
-                            onLogsClick = { logsTaskId = task.id }
+                            onLogsClick = { logsTaskId = task.id },
+                            selectionMode = selectionMode,
+                            isSelected = task.id in selectedIds,
+                            onToggleSelect = {
+                                selectedIds = if (task.id in selectedIds) {
+                                    selectedIds - task.id
+                                } else {
+                                    selectedIds + task.id
+                                }
+                            }
                         )
                     }
                 }

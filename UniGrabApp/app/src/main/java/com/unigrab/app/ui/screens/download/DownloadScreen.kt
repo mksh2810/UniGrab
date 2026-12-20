@@ -157,15 +157,15 @@ fun DownloadScreen(
                 items(supportedPlatforms) { platform ->
                     Text(
                         text = platform,
-                        color = if (platform == "1,800+ Sites") PrimaryCyan else TextSecondary,
+                        color = if (platform == "1,800+ Sites") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF141821))
+                            .background(MaterialTheme.colorScheme.surface)
                             .border(
                                 1.dp,
-                                if (platform == "1,800+ Sites") PrimaryCyan.copy(alpha = 0.4f) else Color(0xFF232936),
+                                if (platform == "1,800+ Sites") MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline,
                                 RoundedCornerShape(50)
                             )
                             .padding(horizontal = 12.dp, vertical = 6.dp)

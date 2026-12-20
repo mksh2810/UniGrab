@@ -30,7 +30,7 @@ fun GradientButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val gradientColors = if (enabled) NeonCyanGradient else listOf(Color(0xFF1E293B), Color(0xFF0F172A))
-    val textColor = if (enabled) DarkBackground else Color(0xFF64748B)
+    val textColor = if (enabled) Color.White else Color(0xFF64748B)
 
     Box(
         modifier = modifier
