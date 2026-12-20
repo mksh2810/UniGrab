@@ -108,47 +108,46 @@ class DownloadService : Service() {
 
     private fun processQueue() {
         synchronized(pendingIntentsQueue) {
-            if (activeJobs.size >= 1) {
-                // Already downloading one task. The rest remain queued.
-                return
-            }
-            if (pendingIntentsQueue.isEmpty()) {
-                checkStopSelf()
-                return
-            }
-            val intent = pendingIntentsQueue.removeAt(0)
-            val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: return
-            val url = intent.getStringExtra(EXTRA_URL) ?: return
-            val title = intent.getStringExtra(EXTRA_TITLE) ?: "Download"
-            val modeName = intent.getStringExtra(EXTRA_MODE) ?: DownloadMode.VIDEO.name
-            val mode = DownloadMode.valueOf(modeName)
-            val formatId = intent.getStringExtra(EXTRA_FORMAT_ID)
-            val preset = intent.getStringExtra(EXTRA_PRESET) ?: "best"
-            val convertMp3 = intent.getBooleanExtra(EXTRA_CONVERT_MP3, false)
-            val useAria2c = intent.getBooleanExtra(EXTRA_USE_ARIA2C, true)
-            val embedThumbnail = intent.getBooleanExtra(EXTRA_EMBED_THUMBNAIL, true)
-            val geoBypass = intent.getBooleanExtra(EXTRA_GEO_BYPASS, false)
-            val subtitles = intent.getBooleanExtra(EXTRA_SUBTITLES, false)
-            val threads = intent.getIntExtra(EXTRA_THREADS, 4)
-            val proxy = intent.getStringExtra(EXTRA_PROXY)
-            val cookies = intent.getStringExtra(EXTRA_COOKIES)
+            val prefs = getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
+            val maxConcurrent = prefs.getInt("max_concurrent_downloads", 2).coerceIn(1, 4)
+            while (activeJobs.size < maxConcurrent && pendingIntentsQueue.isNotEmpty()) {
+                val intent = pendingIntentsQueue.removeAt(0)
+                val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: continue
+                val url = intent.getStringExtra(EXTRA_URL) ?: continue
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: "Download"
+                val modeName = intent.getStringExtra(EXTRA_MODE) ?: DownloadMode.VIDEO.name
+                val mode = DownloadMode.valueOf(modeName)
+                val formatId = intent.getStringExtra(EXTRA_FORMAT_ID)
+                val preset = intent.getStringExtra(EXTRA_PRESET) ?: "best"
+                val convertMp3 = intent.getBooleanExtra(EXTRA_CONVERT_MP3, false)
+                val useAria2c = intent.getBooleanExtra(EXTRA_USE_ARIA2C, true)
+                val embedThumbnail = intent.getBooleanExtra(EXTRA_EMBED_THUMBNAIL, true)
+                val geoBypass = intent.getBooleanExtra(EXTRA_GEO_BYPASS, false)
+                val subtitles = intent.getBooleanExtra(EXTRA_SUBTITLES, false)
+                val threads = intent.getIntExtra(EXTRA_THREADS, 4)
+                val proxy = intent.getStringExtra(EXTRA_PROXY)
+                val cookies = intent.getStringExtra(EXTRA_COOKIES)
 
-            startTaskImpl(
-                taskId = taskId,
-                url = url,
-                title = title,
-                mode = mode,
-                formatId = formatId,
-                preset = preset,
-                convertMp3 = convertMp3,
-                useAria2c = useAria2c,
-                embedThumbnail = embedThumbnail,
-                geoBypass = geoBypass,
-                subtitles = subtitles,
-                threads = threads,
-                proxy = proxy,
-                cookies = cookies
-            )
+                startTaskImpl(
+                    taskId = taskId,
+                    url = url,
+                    title = title,
+                    mode = mode,
+                    formatId = formatId,
+                    preset = preset,
+                    convertMp3 = convertMp3,
+                    useAria2c = useAria2c,
+                    embedThumbnail = embedThumbnail,
+                    geoBypass = geoBypass,
+                    subtitles = subtitles,
+                    threads = threads,
+                    proxy = proxy,
+                    cookies = cookies
+                )
+            }
+            if (activeJobs.isEmpty() && pendingIntentsQueue.isEmpty()) {
+                checkStopSelf()
+            }
         }
     }
 
@@ -206,10 +205,19 @@ class DownloadService : Service() {
                 repository.updateStatus(taskId, DownloadStatus.DOWNLOADING)
                 activeTasks[taskId] = activeTasks[taskId]!!.copy(status = DownloadStatus.DOWNLOADING)
 
+                if (!DownloadManager.isSafeUrl(url)) {
+                    throw IllegalArgumentException("Invalid or unsafe URL scheme")
+                }
+
                 val prefs = getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
                 val customPath = prefs.getString("download_directory", null)
+                val appDataRoot = filesDir.parentFile?.canonicalPath
                 val baseDir = if (!customPath.isNullOrBlank()) {
-                    File(customPath)
+                    val candidate = File(customPath).canonicalFile
+                    if (appDataRoot != null && candidate.path.startsWith(appDataRoot)) {
+                        throw SecurityException("Download directory cannot be inside private app storage")
+                    }
+                    candidate
                 } else {
                     val systemDownloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                     File(systemDownloadDir, "UniGrab")
@@ -218,21 +226,27 @@ class DownloadService : Service() {
                 val downloadDir = File(baseDir, subFolder)
                 if (!downloadDir.exists()) downloadDir.mkdirs()
 
+                val taskWorkDir = File(downloadDir, ".tmp_$taskId")
+                if (!taskWorkDir.exists()) taskWorkDir.mkdirs()
+
                 val host = try { java.net.URL(url).host?.lowercase()?.removePrefix("www.") } catch (e: Exception) { null }
                 val directHosts = setOf(
                     "youtube.com", "youtu.be", "music.youtube.com",
                     "soundcloud.com", "bandcamp.com", "vimeo.com",
                     "instagram.com", "tiktok.com", "facebook.com",
-                    "twitter.com", "x.com", "dailymotion.com", "dai.ly"
+                    "twitter.com", "x.com", "dailymotion.com", "dai.ly",
+                    "suno.com", "suno.ai", "udio.com"
                 )
                 val isDirectHost = host != null && directHosts.any { host.contains(it) }
 
-                val template = "${downloadDir.absolutePath}/%(title)s.%(ext)s"
+                val template = "${taskWorkDir.absolutePath}/%(title)s.%(ext)s"
 
                 fun buildRequest(targetUrl: String, targetProxy: String?, includeThumbnail: Boolean): YoutubeDLRequest {
                     val req = YoutubeDLRequest(targetUrl)
                     req.addOption("--no-mtime")
-                    req.addOption("--no-check-certificates")
+                    if (!targetProxy.isNullOrBlank()) {
+                        req.addOption("--no-check-certificates")
+                    }
                     req.addOption("--no-warnings")
                     req.addOption("--socket-timeout", "10")
                     if (!targetUrl.contains("list=") && !targetUrl.contains("/playlist")) {
@@ -268,9 +282,10 @@ class DownloadService : Service() {
                         req.addOption("--proxy", targetProxy)
                     }
                     if (!cookies.isNullOrBlank()) {
-                        val cookiesFile = File(cookies)
-                        if (cookiesFile.exists()) {
-                            req.addOption("--cookies", cookies)
+                        val cookiesFile = File(cookies).canonicalFile
+                        val isPrivate = appDataRoot != null && cookiesFile.path.startsWith(appDataRoot)
+                        if (!isPrivate && cookiesFile.exists() && cookiesFile.isFile) {
+                            req.addOption("--cookies", cookiesFile.absolutePath)
                         }
                     }
 
@@ -416,14 +431,13 @@ class DownloadService : Service() {
                     }
                 }
 
-                val files = downloadDir.listFiles()
+                val files = taskWorkDir.listFiles()
                 if (downloadedFile == null) {
                     if (files != null) {
                         val recentFiles = files.filter { 
                             !it.name.endsWith(".part") && 
                             !it.name.endsWith(".ytdl") &&
-                            it.extension.lowercase() in mediaExtensions &&
-                            (System.currentTimeMillis() - it.lastModified() < 300_000)
+                            it.extension.lowercase() in mediaExtensions
                         }.sortedByDescending { it.lastModified() }
                         
                         downloadedFile = recentFiles.firstOrNull()
@@ -531,8 +545,29 @@ class DownloadService : Service() {
                         }
                     }
 
-                    val filePath = downloadedFile!!.absolutePath
-                    val fileSize = downloadedFile!!.length()
+                    // Move finalized media and subtitle files from isolated taskWorkDir to downloadDir
+                    val sourceFile = downloadedFile!!
+                    var targetFile = File(downloadDir, sourceFile.name)
+                    if (targetFile.exists()) {
+                        targetFile = File(downloadDir, "${sourceFile.nameWithoutExtension}_${System.currentTimeMillis()}.${sourceFile.extension}")
+                    }
+                    if (!sourceFile.renameTo(targetFile)) {
+                        sourceFile.copyTo(targetFile, overwrite = true)
+                        sourceFile.delete()
+                    }
+                    taskWorkDir.listFiles()?.forEach { extra ->
+                        val ext = extra.extension.lowercase()
+                        if (ext in setOf("srt", "vtt", "ass", "lrc")) {
+                            val subDest = File(downloadDir, extra.name)
+                            if (!extra.renameTo(subDest)) {
+                                extra.copyTo(subDest, overwrite = true)
+                            }
+                        }
+                    }
+                    taskWorkDir.deleteRecursively()
+
+                    val filePath = targetFile.absolutePath
+                    val fileSize = targetFile.length()
 
                     repository.updateStatus(taskId, DownloadStatus.COMPLETED, filePath = filePath)
                     activeTasks.remove(taskId)
@@ -544,7 +579,7 @@ class DownloadService : Service() {
                         sourceUrl = url,
                         filePath = filePath,
                         fileSize = fileSize,
-                        mimeType = getMimeType(downloadedFile!!),
+                        mimeType = getMimeType(targetFile),
                         durationSeconds = 0,
                         downloadMode = mode,
                         thumbnailPath = null,
@@ -566,6 +601,7 @@ class DownloadService : Service() {
                 }
                 activeTasks.remove(taskId)
             } finally {
+                taskWorkDir.deleteRecursively()
                 activeJobs.remove(taskId)
                 updateNotification()
                 processQueue()

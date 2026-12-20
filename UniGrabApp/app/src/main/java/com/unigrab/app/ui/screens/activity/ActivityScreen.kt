@@ -90,21 +90,12 @@ fun ActivityScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Activity",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = "Ongoing: $ongoingCount  •  Pending: $pendingCount",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+                Text(
+                    text = "Activity",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Black
+                )
 
                 TextButton(
                     onClick = {
@@ -119,6 +110,51 @@ fun ActivityScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(if (selectionMode) "Done" else "Select")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 2-up Telemetry Bento Row (Ongoing & Pending)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                com.unigrab.app.ui.components.GlassCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 18.dp
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "$ongoingCount",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            text = "Ongoing",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                com.unigrab.app.ui.components.GlassCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 18.dp
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "$pendingCount",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            text = "Pending",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

@@ -15,7 +15,16 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -94,6 +103,40 @@ fun TaskCard(
                         )
                     )
                 }
+                if (task.status == DownloadStatus.DOWNLOADING || task.status == DownloadStatus.MERGING) {
+                    val ringColor = MaterialTheme.colorScheme.primary
+                    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .padding(end = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.size(40.dp)) {
+                            drawArc(
+                                color = trackColor,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = ringColor,
+                                startAngle = -90f,
+                                sweepAngle = (task.progress / 100f) * 360f,
+                                useCenter = false,
+                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
+                        Text(
+                            text = "${task.progress.toInt()}%",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum", fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
@@ -164,31 +207,49 @@ fun TaskCard(
             if (task.status == DownloadStatus.DOWNLOADING || task.status == DownloadStatus.MERGING) {
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val infiniteTransition = rememberInfiniteTransition(label = "wave")
+                val wavePulse by infiniteTransition.animateFloat(
+                    initialValue = 0.4f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(550),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "wavePulse"
+                )
+
                 LinearProgressIndicator(
                     progress = { task.progress / 100f },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp),
-                    color = PrimaryCyan,
-                    trackColor = Color(0xFF1E2530),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeCap = StrokeCap.Round
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "${task.progress.toInt()}%",
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "ılılı",
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = wavePulse),
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = "${task.speed} • ETA ${task.eta}",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }

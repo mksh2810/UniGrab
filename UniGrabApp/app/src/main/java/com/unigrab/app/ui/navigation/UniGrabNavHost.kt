@@ -1,7 +1,12 @@
 package com.unigrab.app.ui.navigation
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,16 +85,25 @@ fun UniGrabNavHost(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(32.dp))
-                    .background(GlassColor)
-                    .border(1.dp, GlassBorderColor, RoundedCornerShape(32.dp)),
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .height(66.dp)
+                    .shadow(10.dp, RoundedCornerShape(33.dp))
+                    .clip(RoundedCornerShape(33.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(33.dp)),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { screen ->
                     val isSelected = currentRoute == screen.route
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.15f else 1.0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "navIconScale"
+                    )
                     IconButton(
                         onClick = {
                             navController.navigate(screen.route) {
@@ -109,15 +123,20 @@ fun UniGrabNavHost(
                             Icon(
                                 imageVector = screen.icon,
                                 contentDescription = screen.title,
-                                tint = if (isSelected) PrimaryCyan else TextSecondary,
-                                modifier = Modifier.size(24.dp)
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = screen.title,
-                                color = if (isSelected) PrimaryCyan else TextSecondary,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
                     }

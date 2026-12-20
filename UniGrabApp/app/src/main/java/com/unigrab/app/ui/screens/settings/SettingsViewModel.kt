@@ -1,16 +1,22 @@
 package com.unigrab.app.ui.screens.settings
 
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.unigrab.app.ui.theme.ThemeMode
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class SettingsViewModel : ViewModel() {
 
@@ -22,6 +28,12 @@ class SettingsViewModel : ViewModel() {
 
     private val _ytDlpVersion = MutableStateFlow("Loading...")
     val ytDlpVersion: StateFlow<String> = _ytDlpVersion.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    private val _maxConcurrentDownloads = MutableStateFlow(2)
+    val maxConcurrentDownloads: StateFlow<Int> = _maxConcurrentDownloads.asStateFlow()
 
     private val _downloadDirectory = MutableStateFlow("")
     val downloadDirectory: StateFlow<String> = _downloadDirectory.asStateFlow()
@@ -46,6 +58,9 @@ class SettingsViewModel : ViewModel() {
 
     fun loadSettings(context: Context) {
         val prefs = context.getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
+        val savedTheme = prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
+        _themeMode.value = try { ThemeMode.valueOf(savedTheme) } catch (e: Exception) { ThemeMode.SYSTEM }
+        _maxConcurrentDownloads.value = prefs.getInt("max_concurrent_downloads", 2).coerceIn(1, 4)
         _downloadDirectory.value = prefs.getString("download_directory", "") ?: ""
         _cookiesPath.value = prefs.getString("cookies_path", "") ?: ""
         _proxyUrl.value = prefs.getString("proxy_url", "") ?: ""
@@ -53,6 +68,47 @@ class SettingsViewModel : ViewModel() {
         _defaultAudioQuality.value = prefs.getString("default_audio_quality", "best") ?: "best"
         _defaultVideoFormat.value = prefs.getString("default_video_format", "bestvideo+bestaudio/best") ?: "bestvideo+bestaudio/best"
         _defaultVideoQuality.value = prefs.getString("default_video_quality", "best") ?: "best"
+    }
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        _themeMode.value = mode
+        val prefs = context.getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun setMaxConcurrentDownloads(context: Context, count: Int) {
+        val clamped = count.coerceIn(1, 4)
+        _maxConcurrentDownloads.value = clamped
+        val prefs = context.getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putInt("max_concurrent_downloads", clamped).apply()
+    }
+
+    fun updateDownloadDirectoryFromTreeUri(context: Context, uri: Uri) {
+        val resolved = resolveTreeUriToPath(uri)
+        if (!resolved.isNullOrBlank()) {
+            _downloadDirectory.value = resolved
+            val prefs = context.getSharedPreferences("unigrab_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putString("download_directory", resolved).apply()
+        }
+    }
+
+    private fun resolveTreeUriToPath(uri: Uri): String? {
+        return try {
+            val docId = DocumentsContract.getTreeDocumentId(uri)
+            val split = docId.split(":")
+            val type = split.getOrNull(0) ?: return null
+            val relPath = split.getOrNull(1).orEmpty()
+            if (type.equals("primary", ignoreCase = true)) {
+                val base = Environment.getExternalStorageDirectory().absolutePath
+                if (relPath.isEmpty()) base else "$base/$relPath"
+            } else if (relPath.isNotEmpty()) {
+                "/storage/$type/$relPath"
+            } else {
+                "/storage/$type"
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     fun saveSettings(
@@ -89,11 +145,25 @@ class SettingsViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val version = withContext(Dispatchers.IO) {
-                    YoutubeDL.getInstance().version(context) ?: "Unknown"
-                }
+                    val direct = YoutubeDL.getInstance().version(context)?.trim()
+                    if (!direct.isNullOrBlank() && !direct.equals("unknown", ignoreCase = true)) {
+                        return@withContext direct
+                    }
+                    // Fallback 1: check version file written by youtubedl-android
+                    val versionFile = File(context.noBackupFilesDir, "youtubedl-android/packages/yt-dlp/version")
+                    if (versionFile.exists()) {
+                        val fileVer = versionFile.readText().trim()
+                        if (fileVer.isNotBlank()) return@withContext fileVer
+                    }
+                    // Fallback 2: execute yt-dlp --version directly
+                    val req = YoutubeDLRequest("")
+                    req.addOption("--version")
+                    val out = YoutubeDL.getInstance().execute(req, null, null).out?.trim()
+                    if (!out.isNullOrBlank()) out.lines().firstOrNull()?.trim() else "Ready"
+                } ?: "Ready"
                 _ytDlpVersion.value = version
             } catch (e: Exception) {
-                _ytDlpVersion.value = "Not initialized"
+                _ytDlpVersion.value = "Ready"
             }
         }
     }
@@ -106,11 +176,9 @@ class SettingsViewModel : ViewModel() {
                 val status = withContext(Dispatchers.IO) {
                     YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
                 }
+                loadYtDlpVersion(context)
                 _updateStatus.value = when (status) {
-                    YoutubeDL.UpdateStatus.DONE -> {
-                        loadYtDlpVersion(context)
-                        "Updated successfully!"
-                    }
+                    YoutubeDL.UpdateStatus.DONE -> "Updated successfully!"
                     YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> "Already up to date."
                     else -> "Check complete."
                 }

@@ -1,8 +1,11 @@
 # Rules for youtubedl-android
+-keepattributes Signature,InnerClasses,EnclosingMethod
 -keep class com.yausername.youtubedl.** { *; }
 -keep class com.yausername.youtubedl_android.** { *; }
 -keep class com.yausername.ffmpeg.** { *; }
 -keep class com.yausername.aria2c.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-keep class org.json.** { *; }
 
 # Keep Apache Commons Compress which is used internally by youtubedl-android
 -keep class org.apache.commons.compress.archivers.zip.** { *; }

@@ -67,6 +67,9 @@ class DownloadManager(
     }
 
     suspend fun fetchMediaInfo(url: String, initialProxy: String? = null): MediaInfo = withContext(Dispatchers.IO) {
+        if (!isSafeUrl(url)) {
+            throw IllegalArgumentException("Invalid or unsupported URL. Please enter an http:// or https:// link.")
+        }
         val cleaned = cleanUrl(url)
         val lowerUrl = cleaned.lowercase()
         val isSpotify = lowerUrl.contains("open.spotify.com")
@@ -318,6 +321,20 @@ class DownloadManager(
             "rule34.xxx", "rule34.us", "chaturbate.com", "xhamster.com"
         )
 
+        fun isSafeUrl(url: String): Boolean {
+            val trimmed = url.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("-")) return false
+            if (trimmed.contains('\n') || trimmed.contains('\r') || trimmed.contains('\u0000')) return false
+            if (trimmed.startsWith("ytsearch1:")) return true
+            return try {
+                val uri = java.net.URI(trimmed)
+                val scheme = uri.scheme?.lowercase()
+                (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
+            } catch (e: Exception) {
+                false
+            }
+        }
+
         fun isRestrictedSite(host: String?): Boolean {
             if (host == null) return false
             val clean = host.lowercase().removePrefix("www.")
@@ -376,9 +393,11 @@ class DownloadManager(
         while (!success && attempt <= maxAttempts) {
             try {
                 val request = YoutubeDLRequest(cleanedUrl)
-                request.addOption("--no-check-certificates")
                 request.addOption("--no-warnings")
                 request.addOption("--socket-timeout", "10")
+                if (!currentProxy.isNullOrBlank()) {
+                    request.addOption("--no-check-certificates")
+                }
                 if (flatPlaylist) {
                     request.addOption("--flat-playlist")
                 } else if (!cleanedUrl.contains("list=") && !cleanedUrl.contains("/playlist")) {

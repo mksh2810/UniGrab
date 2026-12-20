@@ -8,6 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.unigrab.app.data.download.DownloadManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.unigrab.app.ui.navigation.UniGrabNavHost
@@ -55,8 +58,11 @@ class MainActivity : ComponentActivity() {
         // Handle shared links
         handleSendIntent(intent)
 
+        settingsViewModel.loadSettings(this)
+
         setContent {
-            UniGrabTheme {
+            val themeMode by settingsViewModel.themeMode.collectAsState()
+            UniGrabTheme(themeMode = themeMode) {
                 UniGrabNavHost(
                     downloadViewModel = downloadViewModel,
                     libraryViewModel = libraryViewModel,
@@ -79,7 +85,7 @@ class MainActivity : ComponentActivity() {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
             if (!sharedText.isNullOrBlank()) {
                 val url = extractUrl(sharedText)
-                if (url != null) {
+                if (url != null && DownloadManager.isSafeUrl(url)) {
                     downloadViewModel.onUrlChanged(url)
                     downloadViewModel.searchUrl(this)
                 }
