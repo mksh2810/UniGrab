@@ -158,7 +158,7 @@ class SettingsViewModel : ViewModel() {
                     // Fallback 2: execute yt-dlp --version directly
                     val req = YoutubeDLRequest("")
                     req.addOption("--version")
-                    val out = YoutubeDL.getInstance().execute(req, null, null).out?.trim()
+                    val out = YoutubeDL.getInstance().execute(req, null) { _, _, _ -> }.out?.trim()
                     if (!out.isNullOrBlank()) out.lines().firstOrNull()?.trim() else "Ready"
                 } ?: "Ready"
                 _ytDlpVersion.value = version

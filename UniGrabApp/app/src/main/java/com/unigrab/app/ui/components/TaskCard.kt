@@ -45,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.unigrab.app.data.local.entity.DownloadStatus
 import com.unigrab.app.data.local.entity.DownloadTask
 import com.unigrab.app.ui.theme.ErrorRed
@@ -132,7 +133,7 @@ fun TaskCard(
                             text = "${task.progress.toInt()}%",
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
-                            style = TextStyle(fontFeatureSettings = "tnum", fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp))
+                            style = TextStyle(fontFeatureSettings = "tnum", fontSize = 10.sp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
