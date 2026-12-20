@@ -149,17 +149,14 @@ class SettingsViewModel : ViewModel() {
                     if (!direct.isNullOrBlank() && !direct.equals("unknown", ignoreCase = true)) {
                         return@withContext direct
                     }
-                    // Fallback 1: check version file written by youtubedl-android
-                    val versionFile = File(context.noBackupFilesDir, "youtubedl-android/packages/yt-dlp/version")
-                    if (versionFile.exists()) {
+                    // Fallback: check version file written by youtubedl-android
+                    val ytDlpDir = File(context.noBackupFilesDir, "youtubedl-android")
+                    val versionFile = ytDlpDir.walkTopDown().firstOrNull { it.name == "version" && it.isFile }
+                    if (versionFile != null) {
                         val fileVer = versionFile.readText().trim()
                         if (fileVer.isNotBlank()) return@withContext fileVer
                     }
-                    // Fallback 2: execute yt-dlp --version directly
-                    val req = YoutubeDLRequest("")
-                    req.addOption("--version")
-                    val out = YoutubeDL.getInstance().execute(req, null) { _, _, _ -> }.out?.trim()
-                    if (!out.isNullOrBlank()) out.lines().firstOrNull()?.trim() else "Ready"
+                    "Ready"
                 } ?: "Ready"
                 _ytDlpVersion.value = version
             } catch (e: Exception) {
