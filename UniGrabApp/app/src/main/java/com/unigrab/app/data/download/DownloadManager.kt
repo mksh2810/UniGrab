@@ -37,7 +37,11 @@ class DownloadManager(
                 host == "youtube.com" || host == "music.youtube.com" -> setOf("v", "list", "t")
                 host == "youtu.be" -> setOf("t")
                 host == "apple.com" || host == "music.apple.com" || host == "itunes.apple.com" -> setOf("i")
-                host == "jiosaavn.com" || host == "open.spotify.com" -> emptySet()
+                host == "jiosaavn.com" || host == "open.spotify.com" || host == "suno.com" || host == "suno.ai" || host == "udio.com" -> emptySet()
+                host == "soundcloud.com" || host == "bandcamp.com" || host == "twitch.tv" || host == "vimeo.com" || host == "kick.com" -> emptySet()
+                host == "reddit.com" || host == "redd.it" || host == "pinterest.com" || host == "threads.net" -> emptySet()
+                host == "facebook.com" || host == "fb.watch" -> setOf("v")
+                host == "bilibili.com" -> setOf("p")
                 else -> null
             }
             
@@ -372,15 +376,20 @@ class DownloadManager(
         while (!success && attempt <= maxAttempts) {
             try {
                 val request = YoutubeDLRequest(cleanedUrl)
+                request.addOption("--no-check-certificates")
+                request.addOption("--no-warnings")
+                request.addOption("--socket-timeout", "10")
                 if (flatPlaylist) {
                     request.addOption("--flat-playlist")
+                } else if (!cleanedUrl.contains("list=") && !cleanedUrl.contains("/playlist")) {
+                    request.addOption("--no-playlist")
                 }
                 if (!currentProxy.isNullOrBlank()) {
                     request.addOption("--proxy", currentProxy)
                 }
                 
                 if (host?.contains("youtube.com") == true || host?.contains("youtu.be") == true) {
-                    request.addOption("--extractor-args", "youtube:player_client=web_safari,web_embedded,default")
+                    request.addOption("--extractor-args", "youtube:player_client=android,web")
                 }
 
                 // Inject browser headers for restricted/adult sites

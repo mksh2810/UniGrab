@@ -350,12 +350,17 @@ def clean_url(url: str) -> str:
             keep_params = {"t"}
         elif host in {"apple.com", "music.apple.com", "itunes.apple.com"}:
             keep_params = {"i"}
-        elif host == "jiosaavn.com":
-            # JioSaavn URLs don't need any query parameters
+        elif host in {
+            "jiosaavn.com", "open.spotify.com", "suno.com", "suno.ai", "udio.com",
+            "soundcloud.com", "bandcamp.com", "twitch.tv", "vimeo.com", "kick.com",
+            "reddit.com", "redd.it", "pinterest.com", "threads.net", "dailymotion.com",
+        }:
+            # These URLs don't need query parameters
             keep_params = set()
-        elif host == "open.spotify.com":
-            # Spotify URLs don't need any query parameters
-            keep_params = set()
+        elif host in {"facebook.com", "fb.watch"}:
+            keep_params = {"v"}
+        elif host == "bilibili.com":
+            keep_params = {"p"}
         else:
             # For other hosts, keep all parameters except standard tracking/referral ones
             block_tracking = {
@@ -2955,8 +2960,8 @@ def sources() -> int:
             print("  " + "".join(name.ljust(col_width) for name in row))
     except ImportError:
         print("yt-dlp Sites: (install yt-dlp to see full list)")
-        print("  Supports 1,800+ public websites including YouTube, Vimeo,")
-        print("  Twitch, Reddit, Twitter/X, TikTok, Dailymotion, and more.")
+        print("  Supports 1,800+ public websites including YouTube, Suno AI, Udio,")
+        print("  SoundCloud, Bandcamp, Vimeo, Twitch, Reddit, Twitter/X, TikTok, and more.")
     print()
     return 0
 

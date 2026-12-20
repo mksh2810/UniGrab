@@ -2,11 +2,12 @@ package com.unigrab.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val DarkBackground = Color(0xFF080A0F)
-val DarkSurface = Color(0xFF10141D)
-val DarkSurfaceVariant = Color(0xFF1B2230)
-val PrimaryCyan = Color(0xFF00F0FF) // Vibrant Cyan
-val SecondaryPurple = Color(0xFF8B5CF6) // Deep Violet
+val DarkBackground = Color(0xFF0A0A0C)
+val DarkSurface = Color(0xFF141821)
+val DarkSurfaceVariant = Color(0xFF1C2230)
+val HairlineBorder = Color(0xFF232936)
+val PrimaryCyan = Color(0xFF2BC4E8) // Electric Cyan
+val SecondaryPurple = Color(0xFF6366F1) // Indigo Violet
 val AccentPink = Color(0xFFEC4899) // Hot Pink
 
 val TextPrimary = Color(0xFFF8FAFC)

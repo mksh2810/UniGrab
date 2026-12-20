@@ -232,11 +232,17 @@ class DownloadService : Service() {
                 fun buildRequest(targetUrl: String, targetProxy: String?, includeThumbnail: Boolean): YoutubeDLRequest {
                     val req = YoutubeDLRequest(targetUrl)
                     req.addOption("--no-mtime")
+                    req.addOption("--no-check-certificates")
+                    req.addOption("--no-warnings")
+                    req.addOption("--socket-timeout", "10")
+                    if (!targetUrl.contains("list=") && !targetUrl.contains("/playlist")) {
+                        req.addOption("--no-playlist")
+                    }
                     req.addOption("-o", template)
 
                     if (useAria2c) {
                         req.addOption("--downloader", "aria2c")
-                        req.addOption("--downloader-args", "aria2c:-c -j $threads -x $threads -s $threads -k 1M")
+                        req.addOption("--downloader-args", "aria2c:-c -j $threads -x $threads -s $threads -k 1M --file-allocation=none --async-dns=false")
                     } else {
                         req.addOption("--concurrent-fragments", threads)
                     }
@@ -245,7 +251,7 @@ class DownloadService : Service() {
                     req.addOption("--restrict-filenames")
 
                     if (host?.contains("youtube.com") == true || host?.contains("youtu.be") == true) {
-                        req.addOption("--extractor-args", "youtube:player_client=web_safari,web_embedded,default")
+                        req.addOption("--extractor-args", "youtube:player_client=android,web")
                     }
 
                     if (includeThumbnail) {

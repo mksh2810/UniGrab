@@ -11,13 +11,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.unigrab.app.ui.theme.GlassBorderColor
-import com.unigrab.app.ui.theme.GlassColor
+import com.unigrab.app.ui.theme.DarkSurface
+import com.unigrab.app.ui.theme.HairlineBorder
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
+    cornerRadius: Dp = 18.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -26,8 +26,8 @@ fun GlassCard(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        GlassColor,
-                        GlassColor.copy(alpha = 0.02f)
+                        DarkSurface.copy(alpha = 0.92f),
+                        DarkSurface.copy(alpha = 0.78f)
                     )
                 )
             )
@@ -35,8 +35,8 @@ fun GlassCard(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        GlassBorderColor,
-                        GlassBorderColor.copy(alpha = 0.05f)
+                        HairlineBorder,
+                        HairlineBorder.copy(alpha = 0.45f)
                     )
                 ),
                 shape = RoundedCornerShape(cornerRadius)

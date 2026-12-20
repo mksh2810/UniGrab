@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -136,8 +139,39 @@ fun DownloadScreen(
                 text = "Fast, client-side media downloader",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
-                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+                modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
             )
+
+            // Supported Platforms Chip Strip
+            val supportedPlatforms = listOf(
+                "YouTube", "Suno AI", "Spotify", "Instagram", "TikTok",
+                "SoundCloud", "Reddit", "Twitch", "Twitter / X", "1,800+ Sites"
+            )
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                items(supportedPlatforms) { platform ->
+                    Text(
+                        text = platform,
+                        color = if (platform == "1,800+ Sites") PrimaryCyan else TextSecondary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF141821))
+                            .border(
+                                1.dp,
+                                if (platform == "1,800+ Sites") PrimaryCyan.copy(alpha = 0.4f) else Color(0xFF232936),
+                                RoundedCornerShape(50)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
 
             // Input Card containing Mode Selector and URL input
             GlassCard(
@@ -223,6 +257,30 @@ fun DownloadScreen(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
                                 tint = Color.Black
+                            )
+                        }
+                    }
+
+                    // Instant 1-Tap Quick Grab (skips pre-fetch getInfo() for faster startup)
+                    if (url.isNotBlank() && mediaInfo == null && !isLoading) {
+                        GradientButton(
+                            onClick = {
+                                handleUrlAction {
+                                    viewModel.startDownload(context)
+                                }
+                                keyboardController?.hide()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = "Quick Grab",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Quick Grab (Instant Start)",
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }

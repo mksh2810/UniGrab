@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.buildAnnotatedString
 import android.widget.Toast
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -150,7 +152,8 @@ fun TaskCard(
                         .fillMaxWidth()
                         .height(6.dp),
                     color = PrimaryCyan,
-                    trackColor = Color(0x1F00F0FF)
+                    trackColor = Color(0xFF1E2530),
+                    strokeCap = StrokeCap.Round
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -161,12 +164,14 @@ fun TaskCard(
                     Text(
                         text = "${task.progress.toInt()}%",
                         color = TextPrimary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = "${task.speed} • ETA ${task.eta}",
-                        color = TextSecondary
+                        color = TextSecondary,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             } else if (task.status == DownloadStatus.FAILED) {
