@@ -49,9 +49,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('UniGrab {0}', github.ref_name) || 'UniGrab v1.0.0 (Release)' }}
-          generate_release_notes: true
+          tag_name: latest
+          name: "UniGrab Android App (Latest)"
+          generate_release_notes: false
           body: |
             ### UniGrab for Android 🚀
             
