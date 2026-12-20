@@ -13,8 +13,6 @@
   <a href="https://github.com/mksh2810/UniGrab/releases/latest"><img src="https://img.shields.io/github/v/release/mksh2810/UniGrab?logo=github&style=flat-square" alt="Latest Release" /></a>
   <a href="https://github.com/mksh2810/UniGrab/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://github.com/mksh2810/UniGrab/releases/latest/download/UniGrab.apk"><img src="https://img.shields.io/badge/Download-APK-brightgreen?logo=android&style=flat-square" alt="Download APK" /></a>
-  <a href="https://github.com/sponsors/mksh2810"><img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink?logo=github&style=flat-square" alt="Sponsor on GitHub" /></a>
-  <a href="https://github.com/ImranR98/Obtainium"><img src="https://img.shields.io/badge/Install%20via-Obtainium-4183C4?logo=android&logoColor=white&style=flat-square" alt="Obtainium" /></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-orange?style=flat-square" alt="Android 8.0+" />
 </p>
 
@@ -36,8 +34,10 @@ UniGrab is a modern, native Android application built with **Jetpack Compose (Ma
 - **100% Client-Side:** No cloud servers or proxies. Connections go directly from the source to your phone storage.
 - **Aria2c Multi-Threading:** Segmented chunk downloading saturates Wi-Fi and 5G cellular bandwidth.
 - **Lossless Audio & 4K/8K Video:** Format conversion with automatic high-res album cover art and ID3 metadata tagging.
-- **1,800+ Supported Sites:** YouTube (4K/60fps/Shorts), Spotify, Instagram Reels, TikTok, Twitter/X, SoundCloud, Twitch, and direct M3U8/HLS streams.
-- **Real-Time Task Queue:** Pause, resume, and track active downloads with live process console logs.
+- **1,800+ Supported Sites:** YouTube (4K/60fps/Shorts), Suno AI, Udio, Spotify, Instagram Reels, TikTok, Twitter/X, SoundCloud, Reddit, Twitch, and direct M3U8/HLS streams.
+- **Quick Grab (Instant Start):** Start downloading immediately with 1 tap using your default presets.
+- **Real-Time Task Queue:** Track ongoing and pending counts, select specific tasks to stop or delete, and view live process console logs.
+- **Light & Dark Themes:** Crisp Material 3 interface that adapts to your system theme.
 - **Offline Media Library:** Saved directly to your device storage (playable in VLC, MX Player, or any media player).
 - **1-Tap Engine Updater:** Update the core `yt-dlp` binary on-device anytime with one tap.
 
