@@ -834,6 +834,7 @@ fun DownloadScreen(
                     }
                 }
             }
+            }
 
             // Thumb-Friendly Bottom Floating URL Pill Bar (matches Spatial Bento Mockup)
             Row(
