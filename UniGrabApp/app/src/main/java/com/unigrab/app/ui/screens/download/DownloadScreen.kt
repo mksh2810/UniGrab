@@ -1,19 +1,24 @@
 package com.unigrab.app.ui.screens.download
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
+import com.unigrab.app.R
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,11 +36,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +94,8 @@ import com.unigrab.app.ui.theme.TextSecondary
 @Composable
 fun DownloadScreen(
     viewModel: DownloadViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -127,287 +139,306 @@ fun DownloadScreen(
     )
 
     AuraBackground(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(16.dp)
-                .padding(bottom = 80.dp), // avoid bottom navigation bar overlap
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            val discTransition = rememberInfiniteTransition(label = "disc3D")
-            val discRotation by discTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(8000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "discSpin"
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Top Spatial Pill Header with 3D Rotating Disc Emblem
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "UniGrab",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = "Spatial Media Grabber",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .graphicsLayer {
-                            rotationZ = discRotation
-                            rotationY = 18f
-                            cameraDistance = 12f * density
-                        }
-                        .clip(RoundedCornerShape(27.dp))
-                        .background(
-                            Brush.sweepGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary,
-                                    MaterialTheme.colorScheme.tertiary,
-                                    MaterialTheme.colorScheme.primary
-                                )
-                            )
-                        )
-                        .border(2.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(27.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 2-up Spatial Bento Info Row
-            val prefs = context.getSharedPreferences("unigrab_prefs", android.content.Context.MODE_PRIVATE)
-            val parallelCount = prefs.getInt("max_concurrent_downloads", 2).coerceIn(1, 4)
-            Row(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 18.dp)
+                    .padding(top = 18.dp, bottom = 104.dp), // room for bottom floating URL bar
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                GlassCard(
-                    modifier = Modifier.weight(1f),
-                    cornerRadius = 20.dp,
-                    enable3DTilt = true
+                // Top Bar: App Logo + "UniGrab" pill on left, Account/Settings circle on right
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = "${parallelCount}x Parallel",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Black
+                    Row(
+                        modifier = Modifier
+                            .shadow(4.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher),
+                            contentDescription = "UniGrab Logo",
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
                         )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "yt-dlp + Aria2c",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "UniGrab",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .shadow(4.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PersonOutline,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Top Wide Bento Card: Audio | Video 3D Split Switch
+                val audioScale by animateFloatAsState(
+                    targetValue = if (selectedMode == DownloadMode.AUDIO) 1.08f else 0.94f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "audioScale"
+                )
+                val videoScale by animateFloatAsState(
+                    targetValue = if (selectedMode == DownloadMode.VIDEO) 1.08f else 0.94f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "videoScale"
+                )
+
                 GlassCard(
-                    modifier = Modifier.weight(1f),
-                    cornerRadius = 20.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 26.dp,
                     enable3DTilt = true
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = "1,800+ Sites",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Black
-                        )
-                        Text(
-                            text = "Suno AI • YT • More",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Supported Platforms Chip Strip
-            val supportedPlatforms = listOf(
-                "YouTube", "Suno AI", "Spotify", "Instagram", "TikTok",
-                "SoundCloud", "Reddit", "Twitch", "Twitter / X", "1,800+ Sites"
-            )
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp)
-            ) {
-                items(supportedPlatforms) { platform ->
-                    Text(
-                        text = platform,
-                        color = if (platform == "1,800+ Sites") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(
-                                1.dp,
-                                if (platform == "1,800+ Sites") MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline,
-                                RoundedCornerShape(50)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
-
-            // Input Card containing Mode Selector and URL input
-            GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                enable3DTilt = true
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    ModeSelector(
-                        selectedMode = selectedMode,
-                        onModeSelected = { viewModel.onModeChanged(it) }
-                    )
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 4.dp),
+                            .padding(vertical = 22.dp, horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
-                            value = url,
-                            onValueChange = { viewModel.onUrlChanged(it) },
-                            placeholder = {
-                                Text(
-                                    "Paste link to grab...",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Link,
-                                    contentDescription = "Link",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailingIcon = {
-                                if (url.isNotEmpty()) {
-                                    IconButton(onClick = { viewModel.clearSearch() }) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Clear",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            },
+                        // Audio Side
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .border(0.dp, Color.Transparent),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                cursorColor = MaterialTheme.colorScheme.primary
-                            ),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Search
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    handleUrlAction {
-                                        viewModel.searchUrl(context)
-                                    }
-                                    keyboardController?.hide()
-                                }
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        IconButton(
-                            onClick = {
-                                handleUrlAction {
-                                    viewModel.searchUrl(context)
-                                }
-                                keyboardController?.hide()
-                            },
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primary)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(
+                                    if (selectedMode == DownloadMode.AUDIO)
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                    else Color.Transparent
+                                )
+                                .clickable(
+                                    interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { viewModel.onModeChanged(DownloadMode.AUDIO) }
+                                .padding(vertical = 12.dp)
+                                .graphicsLayer {
+                                    scaleX = audioScale
+                                    scaleY = audioScale
+                                    rotationY = if (selectedMode == DownloadMode.AUDIO) 6f else 0f
+                                    cameraDistance = 12f * density
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = Color.White
+                                imageVector = Icons.Default.Headphones,
+                                contentDescription = "Audio",
+                                tint = if (selectedMode == DownloadMode.AUDIO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Audio",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selectedMode == DownloadMode.AUDIO) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    }
 
-                    // Instant 1-Tap Quick Grab (skips pre-fetch getInfo() for faster startup)
-                    if (url.isNotBlank() && mediaInfo == null && !isLoading) {
-                        GradientButton(
-                            onClick = {
-                                handleUrlAction {
-                                    viewModel.startDownload(context)
-                                }
-                                keyboardController?.hide()
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(64.dp)
+                                .background(MaterialTheme.colorScheme.outline)
+                        )
+
+                        // Video Side
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(
+                                    if (selectedMode == DownloadMode.VIDEO)
+                                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f)
+                                    else Color.Transparent
+                                )
+                                .clickable(
+                                    interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { viewModel.onModeChanged(DownloadMode.VIDEO) }
+                                .padding(vertical = 12.dp)
+                                .graphicsLayer {
+                                    scaleX = videoScale
+                                    scaleY = videoScale
+                                    rotationY = if (selectedMode == DownloadMode.VIDEO) -6f else 0f
+                                    cameraDistance = 12f * density
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Download,
-                                contentDescription = "Quick Grab",
-                                modifier = Modifier.size(18.dp)
+                                imageVector = Icons.Default.Movie,
+                                contentDescription = "Video",
+                                tint = if (selectedMode == DownloadMode.VIDEO) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(44.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Quick Grab (Instant Start)",
-                                fontWeight = FontWeight.Bold
+                                text = "Video",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selectedMode == DownloadMode.VIDEO) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            // Loading / Error states
+                // Bottom 2-up Square Bento Row: Parallel & Suno AI / 1800+ Sites
+                val prefs = context.getSharedPreferences("unigrab_prefs", android.content.Context.MODE_PRIVATE)
+                val parallelCount = prefs.getInt("max_concurrent_downloads", 2).coerceIn(1, 4)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    GlassCard(
+                        modifier = Modifier.weight(1f),
+                        cornerRadius = 24.dp,
+                        enable3DTilt = true
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Bolt,
+                                    contentDescription = "Parallel",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.SignalCellularAlt,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text(
+                                text = "${parallelCount}x",
+                                fontSize = 30.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "Parallel",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    GlassCard(
+                        modifier = Modifier.weight(1f),
+                        cornerRadius = 24.dp,
+                        enable3DTilt = true
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.onSurface),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MusicNote,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.surface,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEF4444)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Movie,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text(
+                                text = "Suno AI •",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "YT",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                                Text(
+                                    text = "1800+",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Loading / Error / MediaInfo Preview area (keeps original functionality intact)
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.padding(32.dp),
@@ -803,6 +834,115 @@ fun DownloadScreen(
                     }
                 }
             }
+
+            // Thumb-Friendly Bottom Floating URL Pill Bar (matches Spatial Bento Mockup)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .shadow(10.dp, RoundedCornerShape(32.dp))
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(32.dp))
+                    .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { viewModel.onUrlChanged(it) },
+                    placeholder = {
+                        Text(
+                            "Paste link to grab...",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Link,
+                            contentDescription = "Link",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    trailingIcon = {
+                        if (url.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.clearSearch() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(0.dp, Color.Transparent),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        cursorColor = MaterialTheme.colorScheme.primary
+                    ),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Search
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            handleUrlAction {
+                                viewModel.searchUrl(context)
+                            }
+                            keyboardController?.hide()
+                        }
+                    )
+                )
+
+                if (url.isNotBlank()) {
+                    IconButton(
+                        onClick = {
+                            handleUrlAction {
+                                viewModel.searchUrl(context)
+                            }
+                            keyboardController?.hide()
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Fetch Info",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.secondary)
+                        .clickable {
+                            if (url.isNotBlank()) {
+                                handleUrlAction {
+                                    viewModel.startDownload(context)
+                                }
+                                keyboardController?.hide()
+                            }
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Grab",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         }
     }
 
@@ -812,14 +952,14 @@ fun DownloadScreen(
             title = {
                 Text(
                     text = "18+ Age Confirmation",
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "This link appears to be from an adult website. By proceeding, you confirm that you are 18 years or older.\n\nNote: If this website is restricted in your region, please ensure you are connected to a working VPN to download.",
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -829,18 +969,18 @@ fun DownloadScreen(
                         onConfirmAction?.invoke()
                     }
                 ) {
-                    Text("Confirm", color = PrimaryCyan)
+                    Text("Confirm", color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { showAgeGateDialog = false }
                 ) {
-                    Text("Cancel", color = TextSecondary)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = GlassColor,
-            modifier = Modifier.border(1.dp, GlassBorderColor, RoundedCornerShape(16.dp))
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
         )
     }
 }

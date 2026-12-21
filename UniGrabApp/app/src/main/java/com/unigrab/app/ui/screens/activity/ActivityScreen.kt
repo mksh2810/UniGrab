@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShowChart
 import com.unigrab.app.data.local.entity.DownloadStatus
 import com.unigrab.app.ui.components.GradientButton
 import androidx.compose.material3.AlertDialog
@@ -97,23 +99,24 @@ fun ActivityScreen(
                     fontWeight = FontWeight.Black
                 )
 
-                TextButton(
-                    onClick = {
-                        selectionMode = !selectionMode
-                        if (!selectionMode) selectedIds = emptySet()
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (selectionMode) Icons.Default.Close else Icons.Default.CheckBox,
-                        contentDescription = if (selectionMode) "Cancel Select" else "Select",
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (selectionMode) "Done" else "Select")
-                }
+                Text(
+                    text = if (selectionMode) "Done" else "Select",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        .clickable {
+                            selectionMode = !selectionMode
+                            if (!selectionMode) selectedIds = emptySet()
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // 2-up Telemetry Bento Row (Ongoing & Pending)
             Row(
@@ -124,7 +127,14 @@ fun ActivityScreen(
                     modifier = Modifier.weight(1f),
                     cornerRadius = 18.dp
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.ShowChart,
+                            contentDescription = "Ongoing",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "$ongoingCount",
                             style = MaterialTheme.typography.headlineMedium,
@@ -134,7 +144,7 @@ fun ActivityScreen(
                         Text(
                             text = "Ongoing",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -142,7 +152,14 @@ fun ActivityScreen(
                     modifier = Modifier.weight(1f),
                     cornerRadius = 18.dp
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = "Pending",
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "$pendingCount",
                             style = MaterialTheme.typography.headlineMedium,
@@ -152,7 +169,7 @@ fun ActivityScreen(
                         Text(
                             text = "Pending",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
                 }

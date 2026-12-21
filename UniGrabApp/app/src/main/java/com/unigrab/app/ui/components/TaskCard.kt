@@ -21,10 +21,19 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.unigrab.app.data.local.entity.DownloadMode
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -104,6 +113,23 @@ fun TaskCard(
                             checkedColor = MaterialTheme.colorScheme.primary
                         )
                     )
+                }
+                if (!selectionMode && task.status != DownloadStatus.DOWNLOADING && task.status != DownloadStatus.MERGING) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (task.downloadMode == DownloadMode.AUDIO) Icons.Default.MusicNote else Icons.Default.Videocam,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
                 }
                 if (task.status == DownloadStatus.DOWNLOADING || task.status == DownloadStatus.MERGING) {
                     val ringColor = MaterialTheme.colorScheme.primary
@@ -211,47 +237,71 @@ fun TaskCard(
 
                 val infiniteTransition = rememberInfiniteTransition(label = "wave")
                 val wavePulse by infiniteTransition.animateFloat(
-                    initialValue = 0.4f,
-                    targetValue = 1f,
+                    initialValue = 0.65f,
+                    targetValue = 1.0f,
                     animationSpec = infiniteRepeatable(
-                        animation = tween(550),
+                        animation = tween(600),
                         repeatMode = RepeatMode.Reverse
                     ),
                     label = "wavePulse"
                 )
 
-                LinearProgressIndicator(
-                    progress = { task.progress / 100f },
+                val activeColor = if (task.downloadMode == DownloadMode.AUDIO) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.secondary
+                }
+                val mutedBarColor = MaterialTheme.colorScheme.surfaceVariant
+                val progressFraction = (task.progress / 100f).coerceIn(0f, 1f)
+
+                // Multi-bar animated waveform matching the Spatial Bento Activity mockup
+                Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeCap = StrokeCap.Round
-                )
+                        .height(34.dp)
+                ) {
+                    val heights = floatArrayOf(
+                        0.28f, 0.45f, 0.85f, 0.55f, 0.95f, 0.40f, 0.72f, 0.35f,
+                        0.90f, 0.62f, 0.48f, 0.82f, 0.30f, 0.68f, 0.92f, 0.52f,
+                        0.76f, 0.38f, 0.84f, 0.44f, 0.60f, 0.32f, 0.74f, 0.50f,
+                        0.88f, 0.42f, 0.65f, 0.30f, 0.54f, 0.36f
+                    )
+                    val barCount = heights.size
+                    val totalW = size.width
+                    val step = totalW / barCount
+                    val barWidth = (step * 0.52f).coerceAtLeast(3f)
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    for (i in 0 until barCount) {
+                        val isFilled = (i.toFloat() / barCount) <= progressFraction
+                        val hFactor = if (isFilled) heights[i] * wavePulse else heights[i] * 0.7f
+                        val barH = (size.height * hFactor).coerceAtLeast(6f)
+                        val x = i * step + (step - barWidth) / 2f
+                        val y = (size.height - barH) / 2f
+                        drawRoundRect(
+                            color = if (isFilled) activeColor else mutedBarColor,
+                            topLeft = Offset(x, y),
+                            size = Size(barWidth, barH),
+                            cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${task.progress.toInt()}%",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "ılılı",
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = wavePulse),
-                        fontWeight = FontWeight.Bold
+                        text = "Download Speed",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        text = "${task.speed} • ETA ${task.eta}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = task.speed,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
