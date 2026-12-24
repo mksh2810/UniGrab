@@ -607,7 +607,7 @@ fun DownloadScreen(
                                             checked = convertToMp3,
                                             onCheckedChange = { viewModel.onConvertToMp3Changed(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbcolor = MaterialTheme.colorScheme.primary,
+                                                checkedThumbColor = MaterialTheme.colorScheme.primary,
                                                 checkedTrackColor = Color(0x1F00F0FF)
                                             )
                                         )
@@ -665,7 +665,7 @@ fun DownloadScreen(
                                         checked = useAria2c,
                                         onCheckedChange = { viewModel.onUseAria2cChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
+                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -691,7 +691,7 @@ fun DownloadScreen(
                                         checked = embedThumbnail,
                                         onCheckedChange = { viewModel.onEmbedThumbnailChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
+                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -717,7 +717,7 @@ fun DownloadScreen(
                                         checked = geoBypass,
                                         onCheckedChange = { viewModel.onGeoBypassChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
+                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -744,7 +744,7 @@ fun DownloadScreen(
                                             checked = subtitles,
                                             onCheckedChange = { viewModel.onSubtitlesChanged(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbcolor = MaterialTheme.colorScheme.primary,
+                                                checkedThumbColor = MaterialTheme.colorScheme.primary,
                                                 checkedTrackColor = Color(0x1F00F0FF)
                                             )
                                         )
@@ -775,8 +775,8 @@ fun DownloadScreen(
                                         valueRange = 1f..8f,
                                         steps = 6,
                                         colors = SliderDefaults.colors(
-                                            thumbcolor = MaterialTheme.colorScheme.primary,
-                                            activeTrackcolor = MaterialTheme.colorScheme.primary,
+                                            thumbColor = MaterialTheme.colorScheme.primary,
+                                            activeTrackColor = MaterialTheme.colorScheme.primary,
                                             inactiveTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
