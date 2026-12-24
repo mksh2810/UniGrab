@@ -63,7 +63,7 @@ fun LibraryScreen(
     val context = LocalContext.current
     val items by viewModel.libraryItems.collectAsState()
     var selectionMode by remember { mutableStateOf(false) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     AuraBackground(modifier = modifier) {
         Column(
