@@ -45,6 +45,8 @@ jobs:
         run: ./gradlew assembleRelease --stacktrace
         working-directory: UniGrabApp
         env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.1.${{ github.run_number }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -61,11 +63,20 @@ jobs:
           path: release-output/UniGrab.apk
           retention-days: 30
 
+      - name: Clean Up Previous Releases (Keep Only Latest)
+        run: |
+          for id in $(gh release list --json id -q '.[].id'); do
+            tag=$(gh release view "$id" --json tagName -q '.tagName')
+            gh release delete "$tag" --yes --cleanup-tag || true
+          done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "UniGrab Android App (Latest)"
+          tag_name: v0.1.${{ github.run_number }}
+          name: "UniGrab v0.1.${{ github.run_number }}"
           generate_release_notes: false
           body: |
             ### UniGrab for Android 🚀
