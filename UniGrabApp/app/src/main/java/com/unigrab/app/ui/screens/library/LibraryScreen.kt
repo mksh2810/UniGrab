@@ -3,7 +3,10 @@ package com.unigrab.app.ui.screens.library
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,11 +20,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,8 +36,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +51,8 @@ import com.unigrab.app.data.local.entity.DownloadMode
 import com.unigrab.app.data.local.entity.LibraryItem
 import com.unigrab.app.ui.components.AuraBackground
 import com.unigrab.app.ui.components.GlassCard
+import com.unigrab.app.ui.components.GradientButton
 import com.unigrab.app.ui.theme.ErrorRed
-import com.unigrab.app.ui.theme.PrimaryCyan
-import com.unigrab.app.ui.theme.TextPrimary
-import com.unigrab.app.ui.theme.TextSecondary
 import java.util.Locale
 
 @Composable
@@ -53,6 +62,8 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val items by viewModel.libraryItems.collectAsState()
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     AuraBackground(modifier = modifier) {
         Column(
@@ -62,19 +73,68 @@ fun LibraryScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = "Library",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Black
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Library",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = "Your downloaded media files",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
 
-            Text(
-                text = "Your downloaded media files",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
-            )
+                if (items.isNotEmpty()) {
+                    Text(
+                        text = if (selectionMode) "Done" else "Select",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable {
+                                selectionMode = !selectionMode
+                                if (!selectionMode) selectedIds = emptySet()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            if (selectionMode) {
+                Spacer(modifier = Modifier.height(12.dp))
+                GradientButton(
+                    onClick = {
+                        val toDelete = items.filter { it.id in selectedIds }
+                        viewModel.deleteItems(toDelete)
+                        selectedIds = emptySet()
+                        selectionMode = false
+                    },
+                    enabled = selectedIds.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Selected",
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Delete (${selectedIds.size})")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Box(modifier = Modifier.fillMaxSize()) {
                 androidx.compose.animation.AnimatedVisibility(
@@ -101,7 +161,7 @@ fun LibraryScreen(
                         )
                         Text(
                             text = "Download some tracks in the Grab tab",
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -111,13 +171,22 @@ fun LibraryScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 90.dp), // account for bottom bar
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(items, key = { it.id }) { item ->
                         LibraryItemRow(
                             item = item,
                             onItemClick = { viewModel.playMedia(context, item) },
-                            onDeleteClick = { viewModel.deleteItem(item) }
+                            onDeleteClick = { viewModel.deleteItem(item) },
+                            selectionMode = selectionMode,
+                            isSelected = item.id in selectedIds,
+                            onToggleSelect = {
+                                selectedIds = if (item.id in selectedIds) {
+                                    selectedIds - item.id
+                                } else {
+                                    selectedIds + item.id
+                                }
+                            }
                         )
                     }
                 }
@@ -131,7 +200,10 @@ fun LibraryItemRow(
     item: LibraryItem,
     onItemClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onToggleSelect: () -> Unit = {}
 ) {
     val icon = if (item.downloadMode == DownloadMode.AUDIO) {
         Icons.Default.AudioFile
@@ -144,7 +216,7 @@ fun LibraryItemRow(
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onItemClick)
+            .clickable(onClick = { if (selectionMode) onToggleSelect() else onItemClick() })
     ) {
         Row(
             modifier = Modifier
@@ -152,21 +224,31 @@ fun LibraryItemRow(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = typeLabel,
-                tint = PrimaryCyan,
-                modifier = Modifier.size(40.dp)
-            )
+            if (selectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onToggleSelect() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = typeLabel,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = item.title,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -178,31 +260,33 @@ fun LibraryItemRow(
                 ) {
                     Text(
                         text = typeLabel,
-                        color = PrimaryCyan,
+                        color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "•",
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = formatSize(item.fileSize),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
 
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete",
-                    tint = ErrorRed.copy(alpha = 0.8f)
-                )
+            if (!selectionMode) {
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Delete",
+                        tint = ErrorRed.copy(alpha = 0.8f)
+                    )
+                }
             }
         }
     }

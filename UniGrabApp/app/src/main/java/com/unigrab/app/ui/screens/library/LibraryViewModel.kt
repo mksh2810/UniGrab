@@ -61,6 +61,18 @@ class LibraryViewModel(
         }
     }
 
+    fun deleteItems(items: List<LibraryItem>) {
+        viewModelScope.launch {
+            items.forEach { item ->
+                val file = File(item.filePath)
+                if (file.exists()) {
+                    file.delete()
+                }
+                repository.deleteLibraryItem(item)
+            }
+        }
+    }
+
     class Factory(private val repository: UniGrabRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

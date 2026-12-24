@@ -41,12 +41,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,9 +63,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +100,8 @@ import com.unigrab.app.ui.theme.TextSecondary
 fun DownloadScreen(
     viewModel: DownloadViewModel,
     modifier: Modifier = Modifier,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onDownloadStarted: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -115,8 +121,22 @@ fun DownloadScreen(
     val threads by viewModel.threads.collectAsState()
 
     val scrollState = rememberScrollState()
-    var showAgeGateDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var onConfirmAction by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+    var isStartingDownload by remember { mutableStateOf(false) }
+    var showAgeGateDialog by remember { mutableStateOf(false) }
+    var onConfirmAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val triggerDownloadAndNavigate = {
+        if (!isStartingDownload) {
+            isStartingDownload = true
+            viewModel.startDownload(context)
+            coroutineScope.launch {
+                delay(550)
+                isStartingDownload = false
+                onDownloadStarted()
+            }
+        }
+    }
 
     val handleUrlAction = { action: () -> Unit ->
         val isAdult = url.lowercase().let { urlLower ->
@@ -321,24 +341,12 @@ fun DownloadScreen(
                         enable3DTilt = true
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Bolt,
-                                    contentDescription = "Parallel",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.SignalCellularAlt,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Bolt,
+                                contentDescription = "Parallel",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
                             Spacer(modifier = Modifier.height(18.dp))
                             Text(
                                 text = "${parallelCount}x",
@@ -360,50 +368,12 @@ fun DownloadScreen(
                         enable3DTilt = true
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.onSurface),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MusicNote,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.surface,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFEF4444)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Movie,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Language,
+                                contentDescription = "Supported Sites",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(28.dp)
+                            )
                             Spacer(modifier = Modifier.height(18.dp))
                             Text(
                                 text = "Suno AI •",
@@ -442,7 +412,7 @@ fun DownloadScreen(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.padding(32.dp),
-                    color = PrimaryCyan
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -478,7 +448,7 @@ fun DownloadScreen(
                                     Icon(
                                         imageVector = Icons.Default.ContentCopy,
                                         contentDescription = "Copy Error",
-                                        tint = PrimaryCyan,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -486,7 +456,7 @@ fun DownloadScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = errText,
-                                color = TextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -515,7 +485,7 @@ fun DownloadScreen(
                                 ) {
                                     Text(
                                         text = "Playlist Tracks (${info.playlistEntries.size})",
-                                        color = TextPrimary,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium
                                     )
@@ -529,7 +499,7 @@ fun DownloadScreen(
                                         ) {
                                             Text(
                                                 text = "${index + 1}.",
-                                                color = PrimaryCyan,
+                                                color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.width(28.dp)
                                             )
@@ -538,7 +508,7 @@ fun DownloadScreen(
                                             ) {
                                                 Text(
                                                     text = entry.title,
-                                                    color = TextPrimary,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                     fontWeight = FontWeight.SemiBold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -546,7 +516,7 @@ fun DownloadScreen(
                                                 if (!entry.uploader.isNullOrBlank()) {
                                                     Text(
                                                         text = entry.uploader,
-                                                        color = TextSecondary,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         style = MaterialTheme.typography.bodySmall,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -556,7 +526,7 @@ fun DownloadScreen(
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = formatDuration(entry.durationSeconds),
-                                                color = TextSecondary,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
@@ -594,7 +564,7 @@ fun DownloadScreen(
                             ) {
                                 Text(
                                     text = "Download Settings",
-                                    color = TextPrimary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleLarge
                                 )
@@ -606,7 +576,7 @@ fun DownloadScreen(
                                     ) {
                                         Text(
                                             text = "Audio Format",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         GlassDropdown(
@@ -624,12 +594,12 @@ fun DownloadScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "Convert to MP3",
-                                                color = TextPrimary,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 fontWeight = FontWeight.Medium
                                             )
                                             Text(
                                                 text = "Post-process audio to MP3 format",
-                                                color = TextSecondary,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
                                         }
@@ -637,7 +607,7 @@ fun DownloadScreen(
                                             checked = convertToMp3,
                                             onCheckedChange = { viewModel.onConvertToMp3Changed(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbColor = PrimaryCyan,
+                                                checkedThumbcolor = MaterialTheme.colorScheme.primary,
                                                 checkedTrackColor = Color(0x1F00F0FF)
                                             )
                                         )
@@ -649,7 +619,7 @@ fun DownloadScreen(
                                     ) {
                                         Text(
                                             text = "Video Format",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         GlassDropdown(
@@ -662,7 +632,7 @@ fun DownloadScreen(
                                         if (selectedFormat == null) {
                                             Text(
                                                 text = "Resolution Preset",
-                                                color = TextPrimary,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 fontWeight = FontWeight.Medium
                                             )
                                             GlassDropdown(
@@ -682,12 +652,12 @@ fun DownloadScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "Accelerated Download (Aria2c)",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
                                             text = "Use multi-threaded downloads",
-                                            color = TextSecondary,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
@@ -695,7 +665,7 @@ fun DownloadScreen(
                                         checked = useAria2c,
                                         onCheckedChange = { viewModel.onUseAria2cChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = PrimaryCyan,
+                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -708,12 +678,12 @@ fun DownloadScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "Embed Album Cover / Thumbnail",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
                                             text = "Save media metadata cover art to file",
-                                            color = TextSecondary,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
@@ -721,7 +691,7 @@ fun DownloadScreen(
                                         checked = embedThumbnail,
                                         onCheckedChange = { viewModel.onEmbedThumbnailChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = PrimaryCyan,
+                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -734,12 +704,12 @@ fun DownloadScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "Bypass Geo Restrictions",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
                                             text = "Attempt bypass of geographic locks",
-                                            color = TextSecondary,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
@@ -747,7 +717,7 @@ fun DownloadScreen(
                                         checked = geoBypass,
                                         onCheckedChange = { viewModel.onGeoBypassChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = PrimaryCyan,
+                                            checkedThumbcolor = MaterialTheme.colorScheme.primary,
                                             checkedTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -761,12 +731,12 @@ fun DownloadScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "Download Subtitles",
-                                                color = TextPrimary,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 fontWeight = FontWeight.Medium
                                             )
                                             Text(
                                                 text = "Download all available subtitles for video",
-                                                color = TextSecondary,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
                                         }
@@ -774,7 +744,7 @@ fun DownloadScreen(
                                             checked = subtitles,
                                             onCheckedChange = { viewModel.onSubtitlesChanged(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbColor = PrimaryCyan,
+                                                checkedThumbcolor = MaterialTheme.colorScheme.primary,
                                                 checkedTrackColor = Color(0x1F00F0FF)
                                             )
                                         )
@@ -789,12 +759,12 @@ fun DownloadScreen(
                                     ) {
                                         Text(
                                             text = "Concurrent Download Threads",
-                                            color = TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
                                             text = "$threads Threads",
-                                            color = PrimaryCyan,
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
@@ -805,8 +775,8 @@ fun DownloadScreen(
                                         valueRange = 1f..8f,
                                         steps = 6,
                                         colors = SliderDefaults.colors(
-                                            thumbColor = PrimaryCyan,
-                                            activeTrackColor = PrimaryCyan,
+                                            thumbcolor = MaterialTheme.colorScheme.primary,
+                                            activeTrackcolor = MaterialTheme.colorScheme.primary,
                                             inactiveTrackColor = Color(0x1F00F0FF)
                                         )
                                     )
@@ -817,7 +787,7 @@ fun DownloadScreen(
                                  GradientButton(
                                     onClick = {
                                         handleUrlAction {
-                                            viewModel.startDownload(context)
+                                            triggerDownloadAndNavigate()
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth()
@@ -928,7 +898,7 @@ fun DownloadScreen(
                         .clickable {
                             if (url.isNotBlank()) {
                                 handleUrlAction {
-                                    viewModel.startDownload(context)
+                                    triggerDownloadAndNavigate()
                                 }
                                 keyboardController?.hide()
                             }
@@ -942,6 +912,42 @@ fun DownloadScreen(
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                }
+            }
+
+            // Animated Download Launch Transition Overlay
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isStartingDownload,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.85f),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                GlassCard(
+                    cornerRadius = 28.dp,
+                    modifier = Modifier.padding(32.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Starting Download...",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Opening Activity queue",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

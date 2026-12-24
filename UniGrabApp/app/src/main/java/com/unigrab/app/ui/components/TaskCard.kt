@@ -86,8 +86,8 @@ fun TaskCard(
     val statusColor = when (task.status) {
         DownloadStatus.COMPLETED -> SuccessGreen
         DownloadStatus.FAILED -> ErrorRed
-        DownloadStatus.CANCELLED -> TextSecondary
-        DownloadStatus.DOWNLOADING -> PrimaryCyan
+        DownloadStatus.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
+        DownloadStatus.DOWNLOADING -> MaterialTheme.colorScheme.primary
         else -> WarningYellow
     }
 
@@ -187,7 +187,7 @@ fun TaskCard(
                     Icon(
                         imageVector = Icons.Default.Terminal,
                         contentDescription = "Logs",
-                        tint = TextSecondary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -218,7 +218,7 @@ fun TaskCard(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete",
-                            tint = TextSecondary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
@@ -226,7 +226,7 @@ fun TaskCard(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete",
-                            tint = TextSecondary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

@@ -220,7 +220,7 @@ fun ActivityScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Delete (${selectedIds.size})")
                     }
-                } else {
+                } else if (ongoingCount > 0 || pendingCount > 0) {
                     GradientButton(
                         onClick = { viewModel.stopAll(context) },
                         modifier = Modifier.fillMaxWidth()
@@ -249,19 +249,19 @@ fun ActivityScreen(
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = "Empty",
-                            tint = TextSecondary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "No recent activity",
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
                             text = "Downloaded tasks will show up here",
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 4.dp)
                         )
