@@ -85,7 +85,7 @@ fun ActivityScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -99,21 +99,41 @@ fun ActivityScreen(
                     fontWeight = FontWeight.Black
                 )
 
-                Text(
-                    text = if (selectionMode) "Done" else "Select",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                        .clickable {
-                            selectionMode = !selectionMode
-                            if (!selectionMode) selectedIds = emptySet()
-                        }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (selectionMode && tasks.isNotEmpty()) {
+                        val allSelected = selectedIds.size == tasks.size
+                        Text(
+                            text = if (allSelected) "Deselect All" else "Select All",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape)
+                                .clickable {
+                                    selectedIds = if (allSelected) emptySet() else tasks.map { it.id }.toSet()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+
+                    Text(
+                        text = if (selectionMode) "Done" else "Select",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable {
+                                selectionMode = !selectionMode
+                                if (!selectionMode) selectedIds = emptySet()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -185,22 +205,24 @@ fun ActivityScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (selectionMode) {
-                    GradientButton(
-                        onClick = {
-                            viewModel.stopSelected(context, selectedIds)
-                            selectedIds = emptySet()
-                            selectionMode = false
-                        },
-                        enabled = selectedIds.isNotEmpty(),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Cancel,
-                            contentDescription = "Stop Selected",
-                            tint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Stop (${selectedIds.size})")
+                    if (ongoingCount > 0 || pendingCount > 0) {
+                        GradientButton(
+                            onClick = {
+                                viewModel.stopSelected(context, selectedIds)
+                                selectedIds = emptySet()
+                                selectionMode = false
+                            },
+                            enabled = selectedIds.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Cancel,
+                                contentDescription = "Stop Selected",
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Stop (${selectedIds.size})")
+                        }
                     }
                     GradientButton(
                         onClick = {

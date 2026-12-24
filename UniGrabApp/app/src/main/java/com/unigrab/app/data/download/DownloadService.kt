@@ -266,7 +266,7 @@ class DownloadService : Service() {
                     req.addOption("--restrict-filenames")
 
                     if (host?.contains("youtube.com") == true || host?.contains("youtu.be") == true) {
-                        req.addOption("--extractor-args", "youtube:player_client=android,web")
+                        req.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,web_safari,default")
                     }
 
                     if (includeThumbnail) {
@@ -316,10 +316,10 @@ class DownloadService : Service() {
                     } else {
                         val isExtensionFormat = formatId in setOf("mp4", "webm", "mkv")
                         val formatSpec = when (preset) {
-                            "1080p" -> "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
-                            "720p" -> "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best"
-                            "480p" -> "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=480]+bestaudio/best[height<=480]/best"
-                            else -> "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
+                            "1080p" -> "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b"
+                            "720p" -> "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b"
+                            "480p" -> "bv*[height<=480]+ba/b[height<=480]/bv*+ba/b"
+                            else -> "bv*+ba/b"
                         }
                         req.addOption("-f", formatSpec)
                         if (isExtensionFormat) {

@@ -408,7 +408,7 @@ class DownloadManager(
                 }
                 
                 if (host?.contains("youtube.com") == true || host?.contains("youtu.be") == true) {
-                    request.addOption("--extractor-args", "youtube:player_client=android,web")
+                    request.addOption("--extractor-args", "youtube:player_client=android_vr,tv_embedded,web_safari,default")
                 }
 
                 // Inject browser headers for restricted/adult sites

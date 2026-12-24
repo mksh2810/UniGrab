@@ -165,7 +165,7 @@ fun DownloadScreen(
                     .fillMaxSize()
                     .verticalScroll(scrollState)
                     .padding(horizontal = 18.dp)
-                    .padding(top = 18.dp, bottom = 104.dp), // room for bottom floating URL bar
+                    .padding(top = 8.dp, bottom = 104.dp), // room for bottom floating URL bar
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Top Bar: App Logo + "UniGrab" pill on left, Account/Settings circle on right
@@ -607,8 +607,12 @@ fun DownloadScreen(
                                             checked = convertToMp3,
                                             onCheckedChange = { viewModel.onConvertToMp3Changed(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                                checkedTrackColor = Color(0x1F00F0FF)
+                                                checkedThumbColor = Color.White,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                            checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                             )
                                         )
                                     }
@@ -665,8 +669,12 @@ fun DownloadScreen(
                                         checked = useAria2c,
                                         onCheckedChange = { viewModel.onUseAria2cChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                            checkedTrackColor = Color(0x1F00F0FF)
+                                            checkedThumbColor = Color.White,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                            checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                         )
                                     )
                                 }
@@ -691,8 +699,12 @@ fun DownloadScreen(
                                         checked = embedThumbnail,
                                         onCheckedChange = { viewModel.onEmbedThumbnailChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                            checkedTrackColor = Color(0x1F00F0FF)
+                                            checkedThumbColor = Color.White,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                            checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                         )
                                     )
                                 }
@@ -717,8 +729,12 @@ fun DownloadScreen(
                                         checked = geoBypass,
                                         onCheckedChange = { viewModel.onGeoBypassChanged(it) },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                            checkedTrackColor = Color(0x1F00F0FF)
+                                            checkedThumbColor = Color.White,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                            checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                         )
                                     )
                                 }
@@ -744,8 +760,12 @@ fun DownloadScreen(
                                             checked = subtitles,
                                             onCheckedChange = { viewModel.onSubtitlesChanged(it) },
                                             colors = SwitchDefaults.colors(
-                                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                                checkedTrackColor = Color(0x1F00F0FF)
+                                                checkedThumbColor = Color.White,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                            checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                             )
                                         )
                                     }
@@ -873,24 +893,6 @@ fun DownloadScreen(
                     )
                 )
 
-                if (url.isNotBlank()) {
-                    IconButton(
-                        onClick = {
-                            handleUrlAction {
-                                viewModel.searchUrl(context)
-                            }
-                            keyboardController?.hide()
-                        },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Fetch Info",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(24.dp))
@@ -898,7 +900,7 @@ fun DownloadScreen(
                         .clickable {
                             if (url.isNotBlank()) {
                                 handleUrlAction {
-                                    triggerDownloadAndNavigate()
+                                    viewModel.searchUrl(context)
                                 }
                                 keyboardController?.hide()
                             }
@@ -907,7 +909,7 @@ fun DownloadScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Grab",
+                        text = "Search",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyMedium
